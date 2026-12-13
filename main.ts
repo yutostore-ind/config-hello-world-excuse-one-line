@@ -16,6 +16,19 @@ function validateEntry(entry: string): void {
   if (entry.includes("\n") || entry.includes("\r")) {
     throw new Error("entry must be a single line");
   }
+  // Brief guards: agent voice, 400-line config, Hello World, concrete turn.
+  for (const needle of [
+    "AI agent",
+    "400-line config",
+    "Hello World",
+    "rollback plan",
+    "Priya",
+    "Friday",
+  ]) {
+    if (!entry.includes(needle)) {
+      throw new Error(`entry is missing required detail: ${needle}`);
+    }
+  }
 }
 
 function main(): void {
@@ -25,6 +38,12 @@ function main(): void {
   const readback = readFileSync(OUTPUT_PATH, "utf8");
   if (readback !== ENTRY) {
     throw new Error("readback mismatch: written entry differs from source");
+  }
+  if (readback.endsWith("\n") || readback.endsWith("\r")) {
+    throw new Error("entry must not end with a newline");
+  }
+  if (Buffer.byteLength(readback, "utf8") !== readback.length) {
+    throw new Error("entry must be plain ASCII so chars equal bytes");
   }
   console.log(`wrote ${ENTRY.length} chars to ${OUTPUT_PATH}`);
 }
