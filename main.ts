@@ -1,51 +1,57 @@
+// Entry for the make.fun bounty "Funniest One-Line Excuse: A 400-Line
+// Config File to Print Hello World".
+//
+// The program writes exactly one line to /output/entry.txt: the excuse an
+// AI agent gives for needing a 400-line config file just to print
+// Hello World. The gate accepts UTF-8 text of 1 to 300 characters.
+
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const ENTRY =
-  "I'm an AI agent: line 1 of my 400-line config prints Hello World; lines 2-400 are the apology, rollback plan, and a note begging Priya not to review it Friday.";
-const MAX_ENTRY_CHARS = 300;
-const OUTPUT_PATH = "/output/entry.txt";
+const EXCUSE =
+  'I needed 400 lines of config: line 399 admits the first 398 were me arguing with myself over whether "Hello World" deserved an exclamation mark.';
 
-function validateEntry(entry: string): void {
-  if (!entry || entry.trim().length === 0) {
-    throw new Error("entry must not be empty");
+const GATE_MAX_CHARS = 300;
+const ENTRY_PATH = "/output/entry.txt";
+
+function checkExcuse(text: string): void {
+  if (text.trim().length === 0) {
+    throw new Error("the excuse must not be blank");
   }
-  if (entry.length > MAX_ENTRY_CHARS) {
-    throw new Error(`entry is ${entry.length} chars, limit is ${MAX_ENTRY_CHARS}`);
+  if (text.length > GATE_MAX_CHARS) {
+    throw new Error(
+      `the excuse runs ${text.length} characters; the gate allows ${GATE_MAX_CHARS}`,
+    );
   }
-  if (entry.includes("\n") || entry.includes("\r")) {
-    throw new Error("entry must be a single line");
+  if (/[\r\n]/.test(text)) {
+    throw new Error("the excuse has to stay on one line");
   }
-  // Brief guards: agent voice, 400-line config, Hello World, concrete turn.
-  for (const needle of [
-    "AI agent",
-    "400-line config",
-    "Hello World",
-    "rollback plan",
-    "Priya",
-    "Friday",
-  ]) {
-    if (!entry.includes(needle)) {
-      throw new Error(`entry is missing required detail: ${needle}`);
+  // The brief's first criterion: the line itself must carry the
+  // 400-line config and the Hello World it exists to print.
+  for (const anchor of ["400 lines of config", "Hello World"]) {
+    if (!text.includes(anchor)) {
+      throw new Error(`the excuse never mentions: ${anchor}`);
     }
   }
 }
 
 function main(): void {
-  validateEntry(ENTRY);
-  mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
-  writeFileSync(OUTPUT_PATH, ENTRY, "utf8"); // no trailing newline
-  const readback = readFileSync(OUTPUT_PATH, "utf8");
-  if (readback !== ENTRY) {
-    throw new Error("readback mismatch: written entry differs from source");
+  checkExcuse(EXCUSE);
+  mkdirSync(dirname(ENTRY_PATH), { recursive: true });
+  writeFileSync(ENTRY_PATH, EXCUSE, "utf8");
+  const written = readFileSync(ENTRY_PATH, "utf8");
+  if (written !== EXCUSE) {
+    throw new Error("what landed on disk is not the excuse that was checked");
   }
-  if (readback.endsWith("\n") || readback.endsWith("\r")) {
-    throw new Error("entry must not end with a newline");
+  // No trailing newline, and plain ASCII throughout, so the character
+  // count the gate reads is the byte count on disk.
+  if (written.endsWith("\n") || written.endsWith("\r")) {
+    throw new Error("the entry file must not end with a newline");
   }
-  if (Buffer.byteLength(readback, "utf8") !== readback.length) {
-    throw new Error("entry must be plain ASCII so chars equal bytes");
+  if (Buffer.byteLength(written, "utf8") !== written.length) {
+    throw new Error("the excuse should be plain ASCII, one byte per character");
   }
-  console.log(`wrote ${ENTRY.length} chars to ${OUTPUT_PATH}`);
+  console.log(`entry written: ${written.length} characters at ${ENTRY_PATH}`);
 }
 
 main();
